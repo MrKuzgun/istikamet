@@ -1,6 +1,6 @@
 // sw.js — service worker: site dosyalarını saklar, internet yokken de açılmasını sağlar.
 // Dosya listesi değişince SURUM'u bir artır.
-const SURUM = 'v9';
+const SURUM = 'v10';
 const KABUK = `istikamet-kabuk-${SURUM}`;
 const CDN = 'istikamet-cdn'; // Firebase kitaplığı (sürümlü adresler, içerik değişmez)
 
@@ -23,7 +23,12 @@ const DOSYALAR = [
   'icons/icon-512.png',
 ];
 
+// Firebase kitaplığı da kurulumda saklanır; böylece site ilk açılıştan sonra internetsiz de başlar.
+// Sürüm numarası js/firebase-config.js, js/auth.js ve js/db.js ile aynı olmalı.
+const FIREBASE = ['app', 'auth', 'firestore'].map((ad) => `https://www.gstatic.com/firebasejs/13.4.0/firebase-${ad}.js`);
+
 self.addEventListener('install', (olay) => {
+  olay.waitUntil(caches.open(CDN).then((c) => c.addAll(FIREBASE)).catch(() => { /* internet yoksa sonraki açılışta saklanır */ }));
   // cache: 'reload' = kurulumda dosyalar tarayıcı önbelleğinden değil, sunucudan taze alınır
   olay.waitUntil(caches.open(KABUK).then((c) => c.addAll(DOSYALAR.map((d) => new Request(d, { cache: 'reload' })))));
   self.skipWaiting();

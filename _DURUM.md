@@ -11,7 +11,8 @@ Kişisel kitap okuma + dini gelişim takip sitesi. Tek kullanıcılı. Site iler
 - Seri kuralı: günlük sayfa hedefi tamam + seçili dini maddelerin en az %80'i (eşik ayarlanabilir).
 - Kayıt girişi 10 saniyeyi geçmemeli; hızlı eklemeler en fazla 2 dokunuş.
 - Yasak: ayet/hadis/dua metni ya da dini hüküm üretmek; namaz vakti hesabı; dış API; bildirim; rozet/XP.
-- Yayın: GitHub Pages (Faz 8). Yerel test: python3 -m http.server 8000
+- Yayın: GitHub Pages, `git push` ile güncellenir (1–2 dk). Yerel test: python3 -m http.server 8000
+- Firebase sürümü dört yerde yazılı: js/firebase-config.js, js/auth.js, js/db.js, sw.js.
 
 ## Genişletme kuralları
 - Firestore'a yalnızca js/db.js dokunur. Yeni özellik = db.js'e işlev + kendi modül dosyası.
@@ -29,7 +30,7 @@ Kişisel kitap okuma + dini gelişim takip sitesi. Tek kullanıcılı. Site iler
 - [x] Faz 5: dashboard (halkalar, seri, son 7 gün, motivasyon sözü, score kopyası). Tarayıcıda test edildi.
 - [x] Faz 6: Hicri takvim (hijri.js, ±1 düzeltme), Ramazan modu (faith.js içinde kart), raporlar (reports.js). Hicri/Ramazan hesabı birim testli; Ramazan kartının ay içi görünümü tarayıcıda denenemedi (Ramazan değil).
 - [x] Faz 7: konfeti (ui.js), işaret/namaz pop animasyonu (faith.js'te "taze" izi), gün hedefi kutlaması (app.js). Konfeti tarayıcıda görüldü; işaret animasyonu ve gün kutlaması veri yazmamak için denenmedi.
-- [ ] Faz 8: (yapıldı) JSON dışa/içe aktarma, service worker önbellek düzeltmesi (no-cache). (bekliyor) GitHub Pages yayını için kullanıcı onayı: gh hesabı MrKuzgun, depo herkese açık olacak; yetkili alan adı eklenecek; Android kurulumu; son kontrol.
+- [x] Faz 8: JSON dışa/içe aktarma; service worker (no-cache + Firebase kitaplığı ön saklama); GitHub Pages yayını https://mrkuzgun.github.io/istikamet/ (depo MrKuzgun/istikamet, herkese açık, 28 Kas 2026); mrkuzgun.github.io Firebase yetkili alan adlarına eklendi. Telefon testi kullanıcıda.
 
 ## Faz 4 kararları
 - Dini yüzde: seçili maddelerin oran ortalaması. Namazda vaktinde ve kaza "kılındı" sayılır. Kur'an, oruç, sadaka, ilim: o gün kayıt varsa tam. Listesi boş olan madde hesaba girmez.
