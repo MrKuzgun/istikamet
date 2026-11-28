@@ -1,0 +1,50 @@
+# İstikamet — durum dosyası
+
+Kişisel kitap okuma + dini gelişim takip sitesi. Tek kullanıcılı. Site ileride genişletilecek; her oturumda önce bu dosyayı oku.
+
+## Sabit kararlar
+- Saf HTML + CSS + JS (ES modules). npm, build adımı, framework yok.
+- Firebase 13.4.0, CDN'den (gstatic). Sürüm üç dosyada yazılı: js/firebase-config.js, js/auth.js, js/db.js.
+- Firebase: Spark planı, Firestore eur3, yalnızca Google girişi. Ücretli özellik kullanılmaz.
+- Veri yolları: users/{uid}/books/{bookId}, users/{uid}/days/{YYYY-MM-DD}, users/{uid}/settings/main
+- "Bugün" her zaman Europe/Istanbul.
+- Seri kuralı: günlük sayfa hedefi tamam + seçili dini maddelerin en az %80'i (eşik ayarlanabilir).
+- Kayıt girişi 10 saniyeyi geçmemeli; hızlı eklemeler en fazla 2 dokunuş.
+- Yasak: ayet/hadis/dua metni ya da dini hüküm üretmek; namaz vakti hesabı; dış API; bildirim; rozet/XP.
+- Yayın: GitHub Pages (Faz 8). Yerel test: python3 -m http.server 8000
+
+## Genişletme kuralları
+- Firestore'a yalnızca js/db.js dokunur. Yeni özellik = db.js'e işlev + kendi modül dosyası.
+- Yazmalar beklenmez (await yok) ve merge ile yapılır; sayılar increment ile artar.
+- Yeni günlük alan, "day" belgesine yeni bir anahtar olarak eklenir; eski günlerde alan yoksa "girilmedi" sayılır. Var olan alanın anlamı değiştirilmez.
+- Yeni dosya eklenince sw.js'teki DOSYALAR listesine yaz ve SURUM'u artır.
+- Renkler yalnızca css/style.css'teki değişkenlerden; animasyonda yalnızca transform ve opacity; reduced-motion'a uy.
+
+## Faz durumu
+- [x] Faz 0: Firebase kurulumu (28 Kas 2026)
+- [x] Faz 1: iskelet, tasarım sistemi, tema, sekmeler, PWA dosyaları
+- [x] Faz 2: Google girişi, db.js, çevrimdışı kalıcılık, güvenlik kuralları (yayımlandı). Giriş sonrası akışı kullanıcı test edecek.
+- [x] Faz 3: kitap modülü (books.js, stats.js, ui.js). Tarayıcıda test edildi: kitap ekleme, +10 sayfa, geri düzeltme, silme.
+- [x] Faz 4: dini gelişim modülü (faith.js). Tarayıcıda test edildi; iki hata bulunup düzeltildi (kaza geri alma, sadaka temizleme).
+- [x] Faz 5: dashboard (halkalar, seri, son 7 gün, motivasyon sözü, score kopyası). Tarayıcıda test edildi.
+- [x] Faz 6: Hicri takvim (hijri.js, ±1 düzeltme), Ramazan modu (faith.js içinde kart), raporlar (reports.js). Hicri/Ramazan hesabı birim testli; Ramazan kartının ay içi görünümü tarayıcıda denenemedi (Ramazan değil).
+- [x] Faz 7: konfeti (ui.js), işaret/namaz pop animasyonu (faith.js'te "taze" izi), gün hedefi kutlaması (app.js). Konfeti tarayıcıda görüldü; işaret animasyonu ve gün kutlaması veri yazmamak için denenmedi.
+- [ ] Faz 8: (yapıldı) JSON dışa/içe aktarma, service worker önbellek düzeltmesi (no-cache). (bekliyor) GitHub Pages yayını için kullanıcı onayı: gh hesabı MrKuzgun, depo herkese açık olacak; yetkili alan adı eklenecek; Android kurulumu; son kontrol.
+
+## Faz 4 kararları
+- Dini yüzde: seçili maddelerin oran ortalaması. Namazda vaktinde ve kaza "kılındı" sayılır. Kur'an, oruç, sadaka, ilim: o gün kayıt varsa tam. Listesi boş olan madde hesaba girmez.
+- Kılınan kaza namazı ve kaza orucu, borç varsa borcu 1 azaltır; günde kazaFromDebt / fastFromDebt ile izlenir, geri alınca yalnızca bunlar borca döner.
+- "Kılınmadı" işaretlemek kaza borcunu kendiliğinden artırmaz (borç elle yönetilir).
+- Zikir dokunuşları 1,2 sn'de toplu yazılır; ped yerinde güncellenir, yeniden oluşturulmaz.
+- Dini sekmede 30 gün geriye kayıt girilebilir.
+
+## Faz 6 kararları
+- Hicri düzeltme: gösterilen tarih = Ümmü'l-Kura(miladi gün + düzeltme). Türkiye 2026 Ramazan başlangıcı (19 Şubat) için düzeltme −1 gerekir.
+- Ramazan modu elle açılır/kapanır (ayar: ramadan.on). Hicri 9. ayda Dini sekmesinde öneri kartı çıkar; "Şimdi değil" o Hicri yıl için kapatır (ramadan.dismissedYear).
+- Rapor: hafta Pzt–Paz, ay takvim ayı; yalnızca bugüne kadar geçen günler sayılır; oklar önceki dönemin aynı sayıda gününe göredir. Vaktinde oranı = vaktinde / (geçen gün × 5).
+
+## Açık notlar
+- `score` kopyası: verisi değişen günler için son değişiklikten 3 sn sonra app.js yazar. Geçmiş günlerde kayıtlı score, bugün için canlı hesap kullanılır.
+- 28 Kas 2026 test gün belgesi kullanıcının onayıyla silindi; veritabanı temiz (yalnızca settings/main var).
+- Site adı "İstikamet" geçici; kullanıcı henüz onaylamadı. Google giriş ekranındaki ad "Istikamet".
+- Halka dolumu stroke-dashoffset kullanır; kullanıcı bu tek istisnayı onayladı (28 Kas 2026).

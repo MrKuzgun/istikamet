@@ -1,0 +1,83 @@
+// sw.js — service worker: site dosyalarını saklar, internet yokken de açılmasını sağlar.
+// Dosya listesi değişince SURUM'u bir artır.
+const SURUM = 'v9';
+const KABUK = `istikamet-kabuk-${SURUM}`;
+const CDN = 'istikamet-cdn'; // Firebase kitaplığı (sürümlü adresler, içerik değişmez)
+
+const DOSYALAR = [
+  './',
+  'index.html',
+  'manifest.json',
+  'css/style.css',
+  'js/app.js',
+  'js/auth.js',
+  'js/books.js',
+  'js/faith.js',
+  'js/hijri.js',
+  'js/reports.js',
+  'js/stats.js',
+  'js/ui.js',
+  'js/db.js',
+  'js/firebase-config.js',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+];
+
+self.addEventListener('install', (olay) => {
+  // cache: 'reload' = kurulumda dosyalar tarayıcı önbelleğinden değil, sunucudan taze alınır
+  olay.waitUntil(caches.open(KABUK).then((c) => c.addAll(DOSYALAR.map((d) => new Request(d, { cache: 'reload' })))));
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (olay) => {
+  olay.waitUntil(
+    caches.keys().then((adlar) => Promise.all(
+      adlar
+        .filter((ad) => ad.startsWith('istikamet-kabuk-') && ad !== KABUK)
+        .map((ad) => caches.delete(ad)),
+    )).then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener('fetch', (olay) => {
+  const istek = olay.request;
+  if (istek.method !== 'GET') return;
+  const adres = new URL(istek.url);
+
+  // Sitenin kendi dosyaları: önce internet (güncel sürüm), olmazsa saklanan kopya
+  if (adres.origin === self.location.origin) {
+    olay.respondWith(
+      // cache: 'no-cache' = tarayıcı eski kopyayı kullanmadan önce sunucuya sorar;
+      // böylece dosyaların bir kısmı eski, bir kısmı yeni kalmaz
+      fetch(istek, { cache: 'no-cache' })
+        .then((yanit) => {
+          if (yanit.ok) {
+            const kopya = yanit.clone();
+            caches.open(KABUK).then((c) => c.put(istek, kopya));
+          }
+          return yanit;
+        })
+        .catch(async () => {
+          const sakli = await caches.match(istek, { ignoreSearch: true });
+          if (sakli) return sakli;
+          if (istek.mode === 'navigate') return caches.match('index.html');
+          return Response.error();
+        }),
+    );
+    return;
+  }
+
+  // Firebase kitaplığı: önce saklanan kopya (çevrimdışı açılış için şart)
+  if (adres.hostname === 'www.gstatic.com' && adres.pathname.startsWith('/firebasejs/')) {
+    olay.respondWith(
+      caches.match(istek).then((sakli) => sakli || fetch(istek).then((yanit) => {
+        if (yanit.ok) {
+          const kopya = yanit.clone();
+          caches.open(CDN).then((c) => c.put(istek, kopya));
+        }
+        return yanit;
+      })),
+    );
+  }
+  // Diğer her şey (Firestore, Google girişi) doğrudan internete gider
+});

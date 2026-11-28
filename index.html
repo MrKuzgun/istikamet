@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>İstikamet</title>
+  <meta name="theme-color" content="#F7FBFA">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <script>
+    // Sayfa çizilmeden önce temayı uygula (yanlış temanın bir an görünmesini önler).
+    (function () {
+      var secim = 'auto';
+      try { secim = localStorage.getItem('tema') || 'auto'; } catch (e) {}
+      var koyu = secim === 'dark' ||
+        (secim === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.setAttribute('data-theme', koyu ? 'dark' : 'light');
+    })();
+  </script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-durum="bekliyor">
+  <!-- GİRİŞ EKRANI: giriş yapılmadan başka hiçbir şey görünmez -->
+  <section id="giris" class="login">
+    <img src="icons/icon-192.png" alt="" width="88" height="88">
+    <h1>İstikamet</h1>
+    <p class="muted">Kitap okuma ve dini gelişim takibin. Devam etmek için giriş yap.</p>
+    <button id="giris-dugmesi" class="btn btn--blue" type="button">Google ile giriş yap</button>
+    <p id="giris-hata" class="muted" role="alert"></p>
+  </section>
+
+  <header class="app-bar">
+    <div class="app-bar__text">
+      <h1 id="sayfa-basligi">Bugün</h1>
+      <p id="tarih-miladi" class="muted"></p>
+      <p id="tarih-hicri" class="muted"></p>
+    </div>
+    <div class="app-bar__actions">
+      <span id="senkron" class="sync-chip" hidden></span>
+      <button id="tema-dugmesi" class="icon-btn" type="button" aria-label="Temayı değiştir">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="icerik">
+    <!-- BUGÜN (dashboard) -->
+    <section id="tab-bugun" class="tab is-active" data-title="Bugün">
+      <article class="card card--mix">
+        <p class="muted" id="selamlama">Hoş geldin</p>
+        <p class="quote" id="motivasyon-sozu"></p>
+      </article>
+
+      <article class="card">
+        <div class="rings">
+          <div class="ring ring--blue" id="halka-okuma">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="ring__track" cx="60" cy="60" r="52"/>
+              <circle class="ring__value" cx="60" cy="60" r="52"/>
+            </svg>
+            <div class="ring__label"><strong>%0</strong><span>Okuma</span></div>
+          </div>
+          <div class="ring ring--green" id="halka-dini">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="ring__track" cx="60" cy="60" r="52"/>
+              <circle class="ring__value" cx="60" cy="60" r="52"/>
+            </svg>
+            <div class="ring__label"><strong>%0</strong><span>Dini hedefler</span></div>
+          </div>
+        </div>
+        <p class="muted" id="bugun-ozet"></p>
+      </article>
+
+      <article class="card">
+        <div class="row row--between">
+          <div>
+            <h2>Seri</h2>
+            <p class="muted" id="seri-metin"></p>
+          </div>
+          <p class="big-num"><strong id="seri-sayi">0</strong> gün</p>
+        </div>
+        <div class="dots" id="hafta-noktalar" role="img"></div>
+        <p class="muted" id="hafta-yuzde"></p>
+      </article>
+
+      <article class="card">
+        <h2>Hızlı ekle</h2>
+        <div class="quick">
+          <button id="hizli-sayfa" class="btn btn--blue" type="button">+ Sayfa</button>
+          <button id="hizli-namaz" class="btn btn--green" type="button">Namaz</button>
+          <button id="hizli-zikir" class="btn btn--green" type="button">Zikir</button>
+        </div>
+      </article>
+    </section>
+
+    <!-- KİTAP -->
+    <section id="tab-kitap" class="tab" data-title="Kitaplarım" hidden></section>
+
+    <!-- DİNİ GELİŞİM -->
+    <section id="tab-dini" class="tab" data-title="Dini gelişim" hidden></section>
+
+    <!-- RAPORLAR -->
+    <section id="tab-rapor" class="tab" data-title="Raporlar" hidden></section>
+
+    <!-- AYARLAR -->
+    <section id="tab-ayarlar" class="tab" data-title="Ayarlar" hidden>
+      <article class="card">
+        <h2>Tema</h2>
+        <div class="segment" role="radiogroup" aria-label="Tema seçimi">
+          <button type="button" role="radio" data-tema="auto">Cihaz</button>
+          <button type="button" role="radio" data-tema="light">Açık</button>
+          <button type="button" role="radio" data-tema="dark">Koyu</button>
+        </div>
+      </article>
+
+      <article class="card">
+        <h2>Hedefler</h2>
+        <label class="field">
+          <span>Günlük sayfa hedefi</span>
+          <input id="hedef-sayfa" class="input" type="number" inputmode="numeric" min="1" value="20">
+        </label>
+        <label class="field">
+          <span>Seri için dini hedef eşiği (%)</span>
+          <input id="hedef-esik" class="input" type="number" inputmode="numeric" min="0" max="100" value="80">
+        </label>
+        <p class="muted">Bir gün, sayfa hedefi tamamlanıp dini hedef yüzdesi bu eşiğe ulaşınca seriye sayılır.</p>
+      </article>
+
+      <article class="card">
+        <h2>Motivasyon sözüm</h2>
+        <label class="field">
+          <span>Bugün sekmesinin en üstünde görünür</span>
+          <textarea id="soz-kutusu" class="input" rows="2" maxlength="240"></textarea>
+        </label>
+      </article>
+
+      <article class="card">
+        <h2>Hicri takvim</h2>
+        <p id="hicri-onizleme" class="muted"></p>
+        <div class="field">
+          <span>Hicri tarih düzeltmesi (resmi takvimle fark varsa)</span>
+          <div class="segment" role="radiogroup" aria-label="Hicri tarih düzeltmesi">
+            <button type="button" role="radio" data-hicri="-1">−1 gün</button>
+            <button type="button" role="radio" data-hicri="0">Düzeltme yok</button>
+            <button type="button" role="radio" data-hicri="1">+1 gün</button>
+          </div>
+        </div>
+        <div class="field">
+          <span>Ramazan modu</span>
+          <div class="segment segment--two" role="radiogroup" aria-label="Ramazan modu">
+            <button type="button" role="radio" data-ramazan-sec="acik">Açık</button>
+            <button type="button" role="radio" data-ramazan-sec="kapali">Kapalı</button>
+          </div>
+        </div>
+        <label class="field">
+          <span>Ramazan hatim hedefi (kaç hatim)</span>
+          <input id="ramazan-hatim" class="input" type="number" inputmode="numeric" min="1" max="10" value="1">
+        </label>
+      </article>
+
+      <article class="card" id="ayar-dini"></article>
+
+      <article class="card">
+        <h2>Yedek</h2>
+        <p class="muted">Verilerin zaten Firebase'de saklanıyor. Bu, kendi bilgisayarına indirebileceğin ek bir kopyadır.</p>
+        <button id="disa-aktar" class="btn btn--ghost btn--block" type="button">Tüm veriyi dışa aktar (JSON)</button>
+        <button id="ice-aktar" class="btn btn--ghost btn--block" type="button">Yedekten içe aktar</button>
+        <input id="ice-aktar-dosya" type="file" accept="application/json,.json" hidden>
+      </article>
+
+      <article class="card">
+        <h2>Hesap</h2>
+        <p id="hesap-eposta" class="muted"></p>
+        <button id="cikis-dugmesi" class="btn btn--ghost btn--block" type="button">Çıkış yap</button>
+      </article>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="Ana menü">
+    <button type="button" data-tab="bugun" class="is-active">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>
+      <span>Bugün</span>
+    </button>
+    <button type="button" data-tab="kitap">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z"/><path d="M5 17a3 3 0 0 1 3-3h10"/></svg>
+      <span>Kitap</span>
+    </button>
+    <button type="button" data-tab="dini">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+      <span>Dini</span>
+    </button>
+    <button type="button" data-tab="rapor">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>
+      <span>Rapor</span>
+    </button>
+    <button type="button" data-tab="ayarlar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+      <span>Ayarlar</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
