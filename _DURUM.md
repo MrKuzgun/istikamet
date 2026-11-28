@@ -44,6 +44,10 @@ Kişisel kitap okuma + dini gelişim takip sitesi. Tek kullanıcılı. Site iler
 - Ramazan modu elle açılır/kapanır (ayar: ramadan.on). Hicri 9. ayda Dini sekmesinde öneri kartı çıkar; "Şimdi değil" o Hicri yıl için kapatır (ramadan.dismissedYear).
 - Rapor: hafta Pzt–Paz, ay takvim ayı; yalnızca bugüne kadar geçen günler sayılır; oklar önceki dönemin aynı sayıda gününe göredir. Vaktinde oranı = vaktinde / (geçen gün × 5).
 
+## Güvenlik kuralı (28 Kas 2026)
+- Konsolda yayımlanan kural yalnızca sahibin UID'sine izin verir (tek kullanıcı). Depodaki firestore.rules'ta UID yerine SAHIP_UID yazılıdır; konsoldaki gerçek değerle değiştirilerek yayımlanır.
+- Kullanıcı başka bir Google hesabıyla girerse "Veritabanı izni yok" uyarısı görür; bu beklenen davranıştır.
+
 ## Açık notlar
 - `score` kopyası: verisi değişen günler için son değişiklikten 3 sn sonra app.js yazar. Geçmiş günlerde kayıtlı score, bugün için canlı hesap kullanılır.
 - 28 Kas 2026 test gün belgesi kullanıcının onayıyla silindi; veritabanı temiz (yalnızca settings/main var).

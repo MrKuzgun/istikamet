@@ -1,9 +1,12 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Herkes yalnızca kendi users/{uid} yolunu okuyup yazabilir.
+    // Yalnızca site sahibinin hesabı, yalnızca kendi users/{uid} yolunu okuyup yazabilir.
+    // Konsolda yayımlanan kuralda SAHIP_UID yerine sahibin gerçek Firebase kullanıcı kimliği yazılıdır
+    // (Firebase konsolu → Authentication → Users → "User UID").
+    // Başka bir Google hesabı giriş yapsa bile hiçbir şey okuyamaz ve yazamaz.
     match /users/{uid}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, write: if request.auth != null && request.auth.uid == uid && uid == 'SAHIP_UID';
     }
     // Bunun dışındaki her yol varsayılan olarak kapalıdır.
   }
