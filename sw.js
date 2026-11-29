@@ -1,8 +1,8 @@
 // sw.js — service worker: site dosyalarını saklar, internet yokken de açılmasını sağlar.
 // Dosya listesi değişince SURUM'u bir artır.
-const SURUM = 'v10';
+const SURUM = 'v11';
 const KABUK = `istikamet-kabuk-${SURUM}`;
-const CDN = 'istikamet-cdn'; // Firebase kitaplığı (sürümlü adresler, içerik değişmez)
+const CDN = 'istikamet-cdn'; // Firebase ve GSAP (sürümlü adresler, içerik değişmez)
 
 const DOSYALAR = [
   './',
@@ -12,8 +12,12 @@ const DOSYALAR = [
   'js/app.js',
   'js/auth.js',
   'js/books.js',
+  'js/daily.js',
+  'js/daily-calc.js',
+  'js/date.js',
   'js/faith.js',
   'js/hijri.js',
+  'js/motion.js',
   'js/reports.js',
   'js/stats.js',
   'js/ui.js',
@@ -27,8 +31,14 @@ const DOSYALAR = [
 // Sürüm numarası js/firebase-config.js, js/auth.js ve js/db.js ile aynı olmalı.
 const FIREBASE = ['app', 'auth', 'firestore'].map((ad) => `https://www.gstatic.com/firebasejs/13.4.0/firebase-${ad}.js`);
 
+// Animasyon kitaplığı. Adresler js/motion.js ile aynı olmalı.
+const GSAP = ['gsap', 'Flip'].map((ad) => `https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/${ad}.min.js`);
+
 self.addEventListener('install', (olay) => {
   olay.waitUntil(caches.open(CDN).then((c) => c.addAll(FIREBASE)).catch(() => { /* internet yoksa sonraki açılışta saklanır */ }));
+  // Firebase'den ayrı saklanır: jsDelivr hatası Firebase'i ve kurulumu bozmaz. Hiç yanıt gelmezse kurulum en çok 5 sn bekler.
+  const gsapSakla = caches.open(CDN).then((c) => c.addAll(GSAP.map((u) => new Request(u, { mode: 'cors' })))).catch(() => { /* hareketler sonraki açılışta saklanır */ });
+  olay.waitUntil(Promise.race([gsapSakla, new Promise((tamam) => setTimeout(tamam, 5000))]));
   // cache: 'reload' = kurulumda dosyalar tarayıcı önbelleğinden değil, sunucudan taze alınır
   olay.waitUntil(caches.open(KABUK).then((c) => c.addAll(DOSYALAR.map((d) => new Request(d, { cache: 'reload' })))));
   self.skipWaiting();
@@ -72,8 +82,8 @@ self.addEventListener('fetch', (olay) => {
     return;
   }
 
-  // Firebase kitaplığı: önce saklanan kopya (çevrimdışı açılış için şart)
-  if (adres.hostname === 'www.gstatic.com' && adres.pathname.startsWith('/firebasejs/')) {
+  // Firebase ve GSAP: önce saklanan kopya (çevrimdışı açılış için şart)
+  if ((adres.hostname === 'www.gstatic.com' && adres.pathname.startsWith('/firebasejs/')) || GSAP.includes(istek.url)) {
     olay.respondWith(
       caches.match(istek).then((sakli) => sakli || fetch(istek).then((yanit) => {
         if (yanit.ok) {

@@ -3,8 +3,9 @@
 Kişisel kitap okuma + dini gelişim takip sitesi. Tek kullanıcılı. Site ileride genişletilecek; her oturumda önce bu dosyayı oku.
 
 ## Sabit kararlar
-- Saf HTML + CSS + JS (ES modules). npm, build adımı, framework yok.
-- Firebase 13.4.0, CDN'den (gstatic). Sürüm üç dosyada yazılı: js/firebase-config.js, js/auth.js, js/db.js.
+- Saf HTML + CSS + JS (ES modules). npm, build adımı, framework yok. Tek kitaplık istisnası: animasyon için GSAP 3.15.1 + Flip (jsDelivr, doğrulama kodlu). Sürüm iki yerde yazılı: js/motion.js (adres + integrity) ve sw.js (adres). Dosyaları depoya kopyalanmaz. GSAP gelmezse site bütün özellikleriyle çalışır.
+- Depo herkese açık: kişisel madde adı, sağlık notu, ölçü, tarih ya da örnek kayıt kod, test, bu dosya ve commit mesajına yazılmaz. Hepsi yalnızca veritabanında durur.
+- Firebase 13.4.0, CDN'den (gstatic).
 - Firebase: Spark planı, Firestore eur3, yalnızca Google girişi. Ücretli özellik kullanılmaz.
 - Veri yolları: users/{uid}/books/{bookId}, users/{uid}/days/{YYYY-MM-DD}, users/{uid}/settings/main
 - "Bugün" her zaman Europe/Istanbul.
@@ -31,6 +32,20 @@ Kişisel kitap okuma + dini gelişim takip sitesi. Tek kullanıcılı. Site iler
 - [x] Faz 6: Hicri takvim (hijri.js, ±1 düzeltme), Ramazan modu (faith.js içinde kart), raporlar (reports.js). Hicri/Ramazan hesabı birim testli; Ramazan kartının ay içi görünümü tarayıcıda denenemedi (Ramazan değil).
 - [x] Faz 7: konfeti (ui.js), işaret/namaz pop animasyonu (faith.js'te "taze" izi), gün hedefi kutlaması (app.js). Konfeti tarayıcıda görüldü; işaret animasyonu ve gün kutlaması veri yazmamak için denenmedi.
 - [x] Faz 8: JSON dışa/içe aktarma; service worker (no-cache + Firebase kitaplığı ön saklama); GitHub Pages yayını https://mrkuzgun.github.io/istikamet/ (depo MrKuzgun/istikamet, herkese açık, 28 Kas 2026); mrkuzgun.github.io Firebase yetkili alan adlarına eklendi. Telefon testi kullanıcıda.
+
+- [x] Günlük kart ve animasyonlar: date.js, daily-calc.js, daily.js, motion.js (29 Kas 2026). Sahte veritabanlı kopyada, başsız Chrome'da test edildi. Gerçek Firestore, gerçek telefon, Safari ve iki cihaz eşitlemesi yayından sonra kullanıcıda.
+
+## Günlük kart kararları
+- Bugün sekmesinin üstünde üç kart var: günlük kart (en fazla 5 madde), Bu hafta, Yaklaşan. Maddeler Ayarlar'dan girilir. `din` ve `kitap` mevcut kayıtlardan kendiliğinden gelir; site dini temel seçmez, kullanıcı seçer.
+- Alanlar: gün belgesinde `daily`, `job`, `gym`, `pain`, `weekReview` (yalnızca Pazar); ayarlarda `dailyItems`, `faithMinItems`, `upcoming`.
+- Mevcut serinin hesabı, `score` ve mevcut konfetinin koşulu değişmedi. `daily`, `job`, `gym`, `pain` ve `weekReview` puana girmez; app.js `gunOzeti` bunları yok sayar. Yoksa geçmiş günün puanı bugünkü hedeflerle yeniden hesaplanırdı. Puana girmeyen yeni bir gün alanı eklenirse oraya da yazılmalı. "En az" seriye sayılmaz. Yeni gün kutlaması yalnızca bu cihazdaki kayıtla ve günde bir kez oynar; Dini sekmede oynamaz, Bugün'e dönünce oynar.
+- Sıradaki madde değişince büyük En az/Tam düğmeleri 400 ms kayıt almaz (yanlışlıkla çift dokunma koruması; animasyon süresi değildir).
+- Günlük kartlar, Kitap, Rapor ve seri noktaları verisi değişmeden yeniden çizilmez (daily.js `imzaCikar`, ui.js `degisti`): sunucu onayı süren hareketi kesmesin. Ekranda yeni bir alan gösterilirse ilgili imzaya da eklenmeli.
+- Bütün GSAP kodu ve süreler (`HAREKET`) motion.js'te. Aynı özelliği CSS ve GSAP birlikte oynatmaz (`data-gsap="hazir"`). Hareket azaltma açıkken GSAP sahneleri oynamaz.
+- Gece yarısı: Dini sekme de yeni güne geçer (önceden eski güne yazıyordu). Alana yazılıyorsa not önce eski güne kaydedilir, sonra gün değişir.
+- Madde ekleme, silme ve dini temel seçimi yalnızca o öğeyi yazar (eski önbellekli cihaz diğer maddeleri ezmez). Düzenleme ve sıralama bütün listeyi yazar; çevrimdışı yapılamaz, iki çevrimiçi cihazda son kayıt kalır. İki cihaz ayrı ayrı eklerse liste 5'i geçebilir; hepsi görünür, yenisi eklenemez.
+- Test: `node test/daily-calc.test.mjs`
+- Yedek uyarısı: bu özellikten önceki bir yedek geri yüklenirse yeni maddeler, tarihler ve aynı günlerin yeni kayıtları silinir.
 
 ## Faz 4 kararları
 - Dini yüzde: seçili maddelerin oran ortalaması. Namazda vaktinde ve kaza "kılındı" sayılır. Kur'an, oruç, sadaka, ilim: o gün kayıt varsa tam. Listesi boş olan madde hesaba girmez.

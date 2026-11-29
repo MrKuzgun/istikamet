@@ -12,7 +12,7 @@ export const VAKITLER = [['sabah', 'Sabah'], ['ogle', 'Öğle'], ['ikindi', 'İk
 const NAMAZ_DURUM = [['vaktinde', 'Vaktinde'], ['kaza', 'Kaza'], ['kilinmadi', 'Kılınmadı']];
 const ORUC_TUR = [['farz', 'Farz'], ['nafile', 'Nafile'], ['kaza', 'Kaza']];
 const EZBER_DURUM = [['basladim', 'Başladım'], ['ezberledim', 'Ezberledim'], ['tekrar', 'Tekrar gerekiyor']];
-const HEDEF_MADDELERI = [['prayers', 'Namaz'], ['quran', 'Kur\'an'], ['zikir', 'Zikir'], ['duas', 'Dua'],
+export const HEDEF_MADDELERI = [['prayers', 'Namaz'], ['quran', 'Kur\'an'], ['zikir', 'Zikir'], ['duas', 'Dua'],
   ['fast', 'Oruç'], ['sadaka', 'Sadaka'], ['ilim', 'İlim okuma'], ['habits', 'Alışkanlıklar']];
 const VARSAYILAN_HEDEF_MADDELERI = ['prayers', 'quran', 'zikir', 'duas'];
 const VARSAYILAN_ILIM = ['İlmihal', 'Tefsir', 'Siyer'];
@@ -21,6 +21,7 @@ const GERI_GUN = 30; // en çok kaç gün geriye kayıt girilebilir
 
 let durum = { kitaplar: [], gunler: new Map(), ayarlar: {}, bugun: '' };
 let seciliGun = '';
+let sonBugun = '';      // durum nesnesi hep aynı olduğu için gün değişimi buradan anlaşılır
 let orucAyi = '';      // 'YYYY-MM'
 let ilimBaslik = '';
 const canliCizimler = new Set(); // açık pencerelerin yeniden çizim işlevleri
@@ -92,7 +93,7 @@ function secenekler(secili, liste2, sec, etiket, sinif = '', tazeSecim = false) 
     })));
 }
 
-function isaretListesi(maddeler, seciliIdler, degistir, bosMetin, grup = '') {
+export function isaretListesi(maddeler, seciliIdler, degistir, bosMetin, grup = '') {
   if (!maddeler.length) return el('p', { class: 'muted', text: bosMetin });
   return el('div', { class: 'checks' }, maddeler.map((m) => {
     const isaretli = seciliIdler.includes(m.id);
@@ -646,6 +647,7 @@ export function hizliNamaz() {
 
 export function hizliZikir() {
   const onceki = seciliGun;
+  const acilisGunu = durum.bugun;
   seciliGun = durum.bugun; // hızlı zikir her zaman bugüne yazar
   const ped = zikirPedi();
   canliPedler.add(ped);
@@ -653,7 +655,7 @@ export function hizliZikir() {
   p.pencere.addEventListener('close', () => {
     canliPedler.delete(ped);
     zikirGonder();
-    seciliGun = onceki || durum.bugun;
+    seciliGun = durum.bugun === acilisGunu ? onceki || durum.bugun : durum.bugun; // gece yarısı geçtiyse eski güne dönme
     hepsiniCiz();
   });
 }
@@ -713,15 +715,25 @@ function ayarlariCiz() {
         onclick: () => listeDuzenle('İlim başlıkları', 'ilimTopics', { duz: true, yerTutucu: 'Başlık (ör. fıkıh)' }) })));
 }
 
+// İlk açılışta ve gece yarısı geçişinde seçili gün bugüne gelir. Yazılan not önce yazıldığı güne kaydedilir (alandan
+// çıkınca kaydeder), sonra gün değişir; böylece bir sonraki dokunuş eski güne yazılmaz.
+function bugunuIzle() {
+  if (durum.bugun === sonBugun) return;
+  if (yaziliyor(kok)) {
+    document.activeElement.blur();
+    bildir('Yeni gün başladı. Notun önceki günde kaldı.');
+  }
+  sonBugun = durum.bugun;
+  seciliGun = durum.bugun;
+}
+
 export function diniCiz(yeniDurum) {
-  const gunDegisti = durum.bugun && yeniDurum.bugun !== durum.bugun;
   durum = yeniDurum;
   if (!kaplar.size) {
     BOLUMLER.forEach(([ad]) => kaplar.set(ad, el('article', { class: 'card', dataset: { bolum: ad } })));
     kok.replaceChildren(...kaplar.values());
   }
-  // İlk açılışta ve gece yarısı geçişinde seçili gün bugüne gelir
-  if (!seciliGun || gunDegisti || seciliGun > durum.bugun) seciliGun = durum.bugun;
+  bugunuIzle();
   hepsiniCiz();
 }
 

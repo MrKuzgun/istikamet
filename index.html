@@ -47,6 +47,10 @@
   <main id="icerik">
     <!-- BUGÜN (dashboard) -->
     <section id="tab-bugun" class="tab is-active" data-title="Bugün">
+      <article class="card" id="gunluk-kart" hidden></article>
+      <article class="card" id="hafta-kart" hidden></article>
+      <article class="card" id="yaklasan-kart" hidden></article>
+
       <article class="card card--mix">
         <p class="muted" id="selamlama">Hoş geldin</p>
         <p class="quote" id="motivasyon-sozu"></p>
@@ -55,6 +59,7 @@
       <article class="card">
         <div class="rings">
           <div class="ring ring--blue" id="halka-okuma">
+            <span class="ring__dalga" aria-hidden="true"></span>
             <svg viewBox="0 0 120 120" aria-hidden="true">
               <circle class="ring__track" cx="60" cy="60" r="52"/>
               <circle class="ring__value" cx="60" cy="60" r="52"/>
@@ -62,6 +67,7 @@
             <div class="ring__label"><strong>%0</strong><span>Okuma</span></div>
           </div>
           <div class="ring ring--green" id="halka-dini">
+            <span class="ring__dalga" aria-hidden="true"></span>
             <svg viewBox="0 0 120 120" aria-hidden="true">
               <circle class="ring__track" cx="60" cy="60" r="52"/>
               <circle class="ring__value" cx="60" cy="60" r="52"/>
@@ -75,7 +81,7 @@
       <article class="card">
         <div class="row row--between">
           <div>
-            <h2>Seri</h2>
+            <h2>Okuma ve din serisi</h2>
             <p class="muted" id="seri-metin"></p>
           </div>
           <p class="big-num"><strong id="seri-sayi">0</strong> gün</p>
@@ -126,6 +132,8 @@
         </label>
         <p class="muted">Bir gün, sayfa hedefi tamamlanıp dini hedef yüzdesi bu eşiğe ulaşınca seriye sayılır.</p>
       </article>
+
+      <article class="card" id="ayar-gunluk"></article>
 
       <article class="card">
         <h2>Motivasyon sözüm</h2>
@@ -178,6 +186,7 @@
   </main>
 
   <nav class="tabbar" aria-label="Ana menü">
+    <span class="tabbar__ray" aria-hidden="true"><span class="tabbar__isaret" id="menu-isareti"></span></span>
     <button type="button" data-tab="bugun" class="is-active">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>
       <span>Bugün</span>

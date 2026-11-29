@@ -1,15 +1,10 @@
 // stats.js — tarih yardımcıları, ısı haritası ve çubuk grafik (kütüphanesiz, SVG/CSS)
 import { el, svgEl } from './ui.js';
+import { gunEkle, haftaGunu, utc } from './date.js';
+
+export { gunEkle };
 
 /* ---------- Tarih yardımcıları ('YYYY-MM-DD' metinleri üzerinde) ---------- */
-function utc(t) { return new Date(`${t}T00:00:00Z`); }
-
-export function gunEkle(t, n) {
-  const d = utc(t);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
-
 // Bugün dahil son n günün listesi, eskiden yeniye
 export function sonGunler(bugun, n) {
   return Array.from({ length: n }, (_, i) => gunEkle(bugun, i - (n - 1)));
@@ -18,9 +13,6 @@ export function sonGunler(bugun, n) {
 export function tarihYaz(t, secenek = { day: 'numeric', month: 'long', year: 'numeric' }) {
   return new Intl.DateTimeFormat('tr-TR', { ...secenek, timeZone: 'UTC' }).format(utc(t));
 }
-
-// Pazartesi = 0 … Pazar = 6
-function haftaGunu(t) { return (utc(t).getUTCDay() + 6) % 7; }
 
 export function ortalama(degerler) {
   return degerler.length ? degerler.reduce((a, b) => a + b, 0) / degerler.length : 0;

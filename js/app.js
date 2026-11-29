@@ -4,10 +4,15 @@ import {
   kullaniciyiAyarla, ayarlariDinle, ayarKaydet, senkronuDinle, kitaplariDinle, gunleriDinle, gunGuncelle, bugun,
   tumVeriyiOku, yedegiYaz,
 } from './db.js';
-import { bildir, el, sayiAnimasyonu, konfeti, onayIste } from './ui.js';
+import { bildir, degisti, el, sayiAnimasyonu, konfeti, onayIste } from './ui.js';
 import { kitaplariCiz, hizliSayfa } from './books.js';
 import { diniCiz, diniYuzde, hizliNamaz, hizliZikir } from './faith.js';
 import { gunEkle, sonGunler, tarihYaz } from './stats.js';
+import { gunDilimi } from './date.js';
+import { gunlukCiz, kutlamayiOyna } from './daily.js';
+import {
+  cubuklariOynat, goruneneBagla, HAREKET, halkaDalgasi, hareketiBaslat, hazirMi, menuIsareti, sekmeGecisi, temizle,
+} from './motion.js';
 import { hicri } from './hijri.js';
 import { raporCiz } from './reports.js';
 
@@ -65,14 +70,18 @@ function temayiKur() {
 }
 
 /* ---------- Sekmeler ---------- */
+let acikSekme = null;
 function sekmeyiAc(ad) {
   if (!SEKMELER.includes(ad)) ad = 'bugun';
+  const yon = acikSekme ? Math.sign(SEKMELER.indexOf(ad) - SEKMELER.indexOf(acikSekme)) : 0;
+  acikSekme = ad;
+  temizle(document.getElementById('icerik'));
   document.querySelectorAll('.tab').forEach((bolum) => {
     const aktif = bolum.id === `tab-${ad}`;
     bolum.hidden = !aktif;
     bolum.classList.toggle('is-active', aktif);
-    // Giriş animasyonu yalnızca sekme açılırken oynar (her veri güncellemesinde değil)
-    bolum.classList.toggle('is-entering', aktif);
+    // Giriş animasyonu yalnızca sekme açılırken oynar (her veri güncellemesinde değil); GSAP hazırsa motion.js oynatır
+    bolum.classList.toggle('is-entering', aktif && !hazirMi());
     if (aktif) setTimeout(() => bolum.classList.remove('is-entering'), 700);
     if (aktif) document.getElementById('sayfa-basligi').textContent = bolum.dataset.title;
   });
@@ -82,6 +91,9 @@ function sekmeyiAc(ad) {
     if (aktif) d.setAttribute('aria-current', 'page'); else d.removeAttribute('aria-current');
   });
   window.scrollTo(0, 0);
+  menuIsareti(document.querySelector('.tabbar .is-active'));
+  sekmeGecisi(document.getElementById(`tab-${ad}`), yon);
+  kutlamayiOyna(HAREKET.kutlama.sekmeBekleme); // gün başka sekmede tamamlandıysa
 }
 
 function sekmeleriKur() {
@@ -139,7 +151,8 @@ let kullaniciAdi = '';
 let dinleyiciler = [];      // açık veritabanı dinleyicileri (çıkışta kapatılır)
 let gunDinleyici = null;
 // Uygulamanın o anki verisi. Modüller bunu okuyup ekranı çizer.
-const durum = { kitaplar: [], gunler: new Map(), ayarlar: {}, bugun: bugun() };
+// yerelGunDegisti: çizim, bu cihazda yapılan bir gün kaydından mı geliyor (başka cihazdan gelen kayıtta false)
+const durum = { kitaplar: [], gunler: new Map(), ayarlar: {}, bugun: bugun(), yerelGunDegisti: false, veriHazir: false };
 // Raporlar için: bir günün puanı (geçmişte kayıtlı kopya, bugün canlı hesap)
 durum.gunPuani = (t) => {
   const g = durum.gunler.get(t);
@@ -148,10 +161,16 @@ durum.gunPuani = (t) => {
 };
 
 function ciz() {
+  durum.veriHazir = veriGeldi.ayar && veriGeldi.gun;
   dashboardCiz();
+  gunlukCiz(durum); // dashboardCiz'den sonra: aynı anda tek konfeti oynar
   kitaplariCiz(durum);
   diniCiz(durum);
   raporCiz(durum);
+  const bolum = document.getElementById(`tab-${acikSekme}`);
+  cubuklariOynat(bolum);
+  goruneneBagla(bolum);
+  durum.yerelGunDegisti = false;
 }
 
 /* ---------- Dashboard: halkalar, seri, son 7 gün ---------- */
@@ -182,16 +201,26 @@ function seriHesapla() {
   return n;
 }
 
+const sonYuzdeler = new Map();
 function halkaAyarla(id, yuzde) {
   const halka = document.getElementById(id);
+  // Dalga yalnızca bu cihazdaki kayıt halkayı tamamlayınca
+  const eski = sonYuzdeler.get(id);
+  if (durum.veriHazir) sonYuzdeler.set(id, yuzde); else sonYuzdeler.delete(id);
+  if (durum.yerelGunDegisti && acikSekme === 'bugun' && eski < 100 && yuzde >= 100) halkaDalgasi(halka);
   halka.querySelector('.ring__value').style.strokeDashoffset = String(HALKA_CEVRE * (1 - Math.min(100, yuzde) / 100));
   sayiAnimasyonu(halka.querySelector('strong'), yuzde, '%');
   halka.classList.toggle('is-full', yuzde >= 100);
 }
 
+const simdikiDilim = () => gunDilimi(Number(
+  new Intl.DateTimeFormat('en-GB', { timeZone: SAAT_DILIMI, hour: 'numeric', hour12: false }).format(new Date())));
+
+// Arka plan ışıklarının tonu (style.css)
+function vaktiYaz() { document.documentElement.dataset.vakit = simdikiDilim(); }
+
 function selamla() {
-  const saat = Number(new Intl.DateTimeFormat('en-GB', { timeZone: SAAT_DILIMI, hour: 'numeric', hour12: false }).format(new Date()));
-  const metin = saat >= 5 && saat < 11 ? 'Günaydın' : saat < 17 ? 'İyi günler' : saat < 22 ? 'İyi akşamlar' : 'İyi geceler';
+  const metin = { sabah: 'Günaydın', gunduz: 'İyi günler', aksam: 'İyi akşamlar', gece: 'İyi geceler' }[simdikiDilim()];
   return kullaniciAdi ? `${metin}, ${kullaniciAdi}` : metin;
 }
 
@@ -206,7 +235,7 @@ function dashboardCiz() {
   soz.classList.toggle('muted', !durum.ayarlar.quote);
   document.getElementById('bugun-ozet').textContent =
     `Bugün ${bugunVerisi.reading?.total || 0} / ${durum.ayarlar.goals?.dailyPages || 20} sayfa`
-    + (puan.goalMet ? ' · günün hedefi tamam' : '');
+    + (puan.goalMet ? ' · Okuma ve dini hedefler tamam' : '');
 
   hedefKutlamasi(puan.goalMet);
 
@@ -220,7 +249,8 @@ function dashboardCiz() {
   const tutan = hafta.filter(gunTuttu).length;
   const noktalar = document.getElementById('hafta-noktalar');
   noktalar.setAttribute('aria-label', `Son 7 günün ${tutan} gününde hedefe ulaşıldı`);
-  noktalar.replaceChildren(...hafta.map((t) => el('div', { class: 'dot', dataset: { tuttu: String(gunTuttu(t)), bugun: String(t === durum.bugun) } },
+  // Aynı noktalar yeniden çizilmez: gelen ek bildirim süren hareketi kesmesin
+  if (degisti('noktalar', hafta.map((t) => [t, gunTuttu(t), t === durum.bugun]))) noktalar.replaceChildren(...hafta.map((t) => el('div', { class: 'dot', dataset: { tuttu: String(gunTuttu(t)), bugun: String(t === durum.bugun) } },
     el('span', { class: 'dot__mark' }),
     el('span', { class: 'dot__label', text: tarihYaz(t, { weekday: 'short' }) }))));
   document.getElementById('hafta-yuzde').textContent = `Son 7 gün tutarlılık: %${Math.round((tutan / 7) * 100)}`;
@@ -236,7 +266,7 @@ function hedefKutlamasi(tuttu) {
     const anahtar = `kutlama-${durum.bugun}`;
     let oynadi = false;
     try { oynadi = Boolean(localStorage.getItem(anahtar)); localStorage.setItem(anahtar, '1'); } catch { /* yok say */ }
-    if (!oynadi) { konfeti(); bildir('Günün tüm hedefleri tamam'); }
+    if (!oynadi) { konfeti(); bildir('Okuma ve dini hedefler tamam'); }
   }
   hedefDurumu = tuttu;
 }
@@ -250,7 +280,9 @@ const kirliGunler = new Set();
 let puanZamanlayici;
 
 function gunOzeti(g) {
-  const { score, updatedAt, ...kalan } = g; // puanın kendisi ve zaman damgası değişiklik sayılmaz
+  // Puanın kendisi, zaman damgası ve puana girmeyen günlük kart alanları değişiklik sayılmaz. Yoksa Dün'e işaret koymak
+  // ya da haftayı değerlendirmek, geçmiş günün puanını bugünkü hedeflerle yeniden hesaplayıp seriyi bozardı.
+  const { score, updatedAt, daily, job, gym, pain, weekReview, ...kalan } = g;
   return JSON.stringify(kalan);
 }
 
@@ -319,8 +351,9 @@ function gunleriKur() {
   ilkGunYuklemesi = true;
   veriGeldi.gun = false;
   hedefDurumu = null;
-  gunDinleyici = gunleriDinle(gunEkle(durum.bugun, -371), durum.bugun, (gunler) => {
+  gunDinleyici = gunleriDinle(gunEkle(durum.bugun, -371), durum.bugun, (gunler, yerelDegisti) => {
     durum.gunler = gunler;
+    durum.yerelGunDegisti = yerelDegisti;
     veriGeldi.gun = true;
     degisenGunleriBul(gunler);
     ciz();
@@ -328,6 +361,7 @@ function gunleriKur() {
 }
 
 function gunuKontrolEt() {
+  vaktiYaz();
   if (!girisVar || bugun() === durum.bugun) return;
   tarihiYaz();
   gunleriKur();
@@ -380,6 +414,7 @@ function girisiKur() {
 temayiKur();
 sekmeleriKur();
 tarihiYaz();
+vaktiYaz();
 girisiKur();
 // Sayfa gece yarısı açık kalırsa "bugün"ü yenile
 document.addEventListener('visibilitychange', () => { if (!document.hidden) gunuKontrolEt(); });
@@ -463,3 +498,6 @@ if ('serviceWorker' in navigator) {
     console.warn('Service worker kaydedilemedi:', hata);
   });
 }
+
+// En sonda: hareketler hiçbir şeyi bekletmez
+hareketiBaslat();

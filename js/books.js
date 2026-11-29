@@ -1,5 +1,6 @@
 // books.js — kitap modülü: liste, sayfa kaydı, kitap ekleme/düzenleme, notlar, grafikler
-import { el, bildir, cubuk, pencereAc, onayIste, konfeti } from './ui.js';
+import { degisti, el, bildir, cubuk, pencereAc, onayIste, konfeti } from './ui.js';
+import { yuzenMetin } from './motion.js';
 import { kitapEkle, kitapGuncelle, kitapSil, sayfaKaydet } from './db.js';
 import { isiHaritasi, cubukGrafik, gunEkle, sonGunler, tarihYaz, ortalama } from './stats.js';
 
@@ -29,7 +30,16 @@ function tahminiBitis(kitap) {
 /* ---------- Çizim ---------- */
 export function kitaplariCiz(yeniDurum) {
   durum = yeniDurum;
+  if (!degisti('kitaplar', [durum.bugun, gunlukHedef(), filtre, grafikGun,
+    durum.kitaplar.map(({ updatedAt, createdAt, ...k }) => k), [...durum.gunler].filter(([, g]) => g.reading).map(([t, g]) => [t, g.reading])])) return;
   kok.replaceChildren(bugunKarti(), listeKarti(), istatistikKarti());
+}
+
+// Kimliği sayesinde motion.js, yeniden çizilen çubuğun eski oranını bilir
+function hareketliCubuk(id, oran) {
+  const kap = cubuk(oran, 'blue');
+  kap.dataset.hareket = `kitap-${id}`;
+  return kap;
 }
 
 function bugunKarti() {
@@ -39,7 +49,7 @@ function bugunKarti() {
     el('div', { class: 'row row--between' },
       el('h2', { text: 'Bugün' }),
       el('p', { class: 'big-num' }, el('strong', { text: String(okunan) }), ` / ${hedef} sayfa`)),
-    cubuk(okunan / hedef, 'blue'),
+    hareketliCubuk('bugun', okunan / hedef),
     okunan >= hedef ? el('p', { class: 'muted', text: 'Bugünkü okuma hedefi tamam.' }) : null);
 }
 
@@ -78,7 +88,7 @@ function kitapSatiri(kitap) {
       el('span', { class: 'book__text' },
         el('strong', { text: kitap.title }),
         el('span', { class: 'muted', text: [kitap.author, kitap.category].filter(Boolean).join(' · ') }))),
-    kitap.status !== 'okuyacagim' ? cubuk(oran, 'blue') : null,
+    kitap.status !== 'okuyacagim' ? hareketliCubuk(kitap.id, oran) : null,
     el('div', { class: 'row row--between' },
       el('span', { class: 'muted', text: kitap.status === 'okuyacagim'
         ? `${kitap.totalPages} sayfa`
@@ -145,6 +155,7 @@ function sayfaPenceresi(ilkKitap, secenekler = [ilkKitap]) {
     sayfaKaydet(kitap.id, yeni, fark, durum.bugun, bitti ? { status: 'bitti', finishedAt: durum.bugun } : {});
     p.kapat();
     bildir(bitti ? `"${kitap.title}" bitti` : fark > 0 ? `+${fark} sayfa kaydedildi` : 'Sayfa düzeltildi');
+    if (fark > 0) yuzenMetin(`+${fark}`, [`[data-hareket="kitap-${kitap.id}"]`, '#halka-okuma']);
     if (bitti) konfeti();
   }
 

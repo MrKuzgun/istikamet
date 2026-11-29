@@ -29,6 +29,15 @@ function ozellikleriUygula(d, ozellik, svg) {
   }
 }
 
+// Son çağrıdan beri veri değişti mi? Değişmediyse ekran yeniden çizilmez; böylece sunucu onayı süren hareketi kesmez.
+const imzalar = new Map();
+export function degisti(ad, veri) {
+  const imza = JSON.stringify(veri);
+  if (imzalar.get(ad) === imza) return false;
+  imzalar.set(ad, imza);
+  return true;
+}
+
 /* ---------- Kısa bildirim ---------- */
 let toastZamanlayici;
 export function bildir(metin) {
@@ -42,22 +51,24 @@ export function bildir(metin) {
 /* ---------- İlerleme çubuğu (0'dan hedefe dolar) ---------- */
 export function cubuk(oran, renk = 'blue') {
   const dolgu = el('div', { class: 'bar__fill' });
-  const kap = el('div', { class: `bar bar--${renk}`, role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100,
+  const kap = el('div', { class: `bar bar--${renk}`, role: 'progressbar', dataset: { oran: String(Math.min(1, Math.max(0, oran))) }, 'aria-valuemin': 0, 'aria-valuemax': 100,
     'aria-valuenow': Math.round(Math.min(1, Math.max(0, oran)) * 100) }, dolgu);
   const hedef = Math.min(1, Math.max(0, oran));
-  requestAnimationFrame(() => requestAnimationFrame(() => { dolgu.style.transform = `scaleX(${hedef})`; }));
+  const doldur = () => { dolgu.style.transform = `scaleX(${hedef})`; };
+  // GSAP hazırken dolumu motion.js oynatır; çubuk baştan son hâlinde durur
+  if (document.documentElement.dataset.gsap === 'hazir') doldur();
+  else requestAnimationFrame(() => requestAnimationFrame(doldur));
   return kap;
 }
 
 /* ---------- Sayı sayacı (eski değerden yenisine sayarak gelir) ---------- */
 const hareketAz = window.matchMedia('(prefers-reduced-motion: reduce)');
-export function sayiAnimasyonu(dugum, hedef, onEk = '') {
+export function sayiAnimasyonu(dugum, hedef, onEk = '', sure = 700) {
   const bas = Number(dugum.dataset.deger || 0);
   dugum.dataset.deger = hedef;
   cancelAnimationFrame(dugum.sayacKare);
   if (hareketAz.matches || bas === hedef) { dugum.textContent = `${onEk}${hedef}`; return; }
   const t0 = performance.now();
-  const sure = 700;
   const adim = (simdi) => {
     const k = Math.min(1, (simdi - t0) / sure);
     const yumusak = 1 - (1 - k) ** 3;

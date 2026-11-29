@@ -86,12 +86,13 @@ export function gunGuncelle(tarih, parca) {
 
 // Bir tarih aralığındaki günleri dinler (ısı haritası, grafikler, ortalamalar için).
 // geriCagri'ye Map verilir: '2026-11-28' → o günün verisi
+// İkinci değer: değişiklik bu cihazda mı yapıldı (sunucudan ya da başka cihazdan gelen veride false)
 export function gunleriDinle(bas, bit, geriCagri, hataCagri) {
   const sorgu = query(collection(db, 'users', uid, 'days'), where('date', '>=', bas), where('date', '<=', bit));
   return onSnapshot(sorgu, (sonuc) => {
     const gunler = new Map();
     sonuc.forEach((belge) => gunler.set(belge.id, belge.data()));
-    geriCagri(gunler);
+    geriCagri(gunler, sonuc.docChanges().some((d) => d.doc.metadata.hasPendingWrites));
   }, hataCagri);
 }
 

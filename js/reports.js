@@ -1,5 +1,6 @@
 // reports.js — haftalık ve aylık rapor. Her sayı gün kayıtlarından hesaplanır; yorum cümlesi üretilmez.
-import { el } from './ui.js';
+import { degisti, el } from './ui.js';
+import { donemGecisi } from './motion.js';
 import { gunEkle, tarihYaz, cubukGrafik } from './stats.js';
 import { VAKITLER } from './faith.js';
 
@@ -57,7 +58,8 @@ function fark(simdi, once, birim = '') {
 
 const satir = (etiket, deger, farkDugumu) => el('div', { class: 'stat' },
   el('span', { class: 'stat__label', text: etiket }),
-  el('strong', { class: 'stat__value', text: String(deger) }),
+  // Yalnızca sayı olan değerler sayarak gelir ("Pazartesi, 3 Kasım · %80" gibi metinler değil)
+  el('strong', { class: 'stat__value', text: String(deger), dataset: /^%?\d+(\.\d+)?$/.test(String(deger)) ? { say: '' } : {} }),
   farkDugumu || el('span'));
 
 /* ---------- Çizim ---------- */
@@ -69,6 +71,9 @@ export function raporCiz(yeniDurum) {
   // Dönemin bugüne kadar geçen günleri (gelecek günler hesaba katılmaz)
   const gunler = gunListesi(d.bas, d.bit > durum.bugun ? durum.bugun : d.bit);
   const o = donem(kaydirma - 1);
+  const gorunen = [...durum.gunler].filter(([t]) => t >= o.bas && t <= d.bit);
+  if (!degisti('rapor', [durum.bugun, tur, kaydirma, durum.ayarlar, durum.kitaplar.map(({ updatedAt, createdAt, ...k }) => k),
+    gorunen.map(([t, { updatedAt, ...g }]) => [t, g, durum.gunPuani(t)])])) return;
   // Adil karşılaştırma: önceki dönemin aynı sayıda günü
   const oncekiGunler = gunListesi(o.bas, o.bit).slice(0, gunler.length);
   const simdi = hesapla(gunler);
@@ -94,14 +99,14 @@ export function raporCiz(yeniDurum) {
     el('article', { class: 'card' },
       el('div', { class: 'segment segment--two', role: 'radiogroup', 'aria-label': 'Rapor türü' },
         [['hafta', 'Haftalık'], ['ay', 'Aylık']].map(([kod, ad]) => el('button', { type: 'button', role: 'radio', 'aria-checked': String(kod === tur), text: ad,
-          onclick: () => { tur = kod; kaydirma = 0; raporCiz(durum); } }))),
+          onclick: () => { tur = kod; kaydirma = 0; raporCiz(durum); donemGecisi(kok, 0); } }))),
       el('div', { class: 'row row--between' },
         el('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Önceki dönem', text: '‹', disabled: donem(kaydirma - 1).bit < enEski,
-          onclick: () => { kaydirma -= 1; raporCiz(durum); } }),
+          onclick: () => { kaydirma -= 1; raporCiz(durum); donemGecisi(kok, -1); } }),
         el('div', { class: 'day-nav' }, el('strong', { text: etiket }),
           el('span', { class: 'muted', text: kaydirma === 0 ? `${gunler.length} gün geçti` : `${gunler.length} gün` })),
         el('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Sonraki dönem', text: '›', disabled: kaydirma >= 0,
-          onclick: () => { kaydirma += 1; raporCiz(durum); } })),
+          onclick: () => { kaydirma += 1; raporCiz(durum); donemGecisi(kok, 1); } })),
       oncekiVar ? el('p', { class: 'muted', text: `Oklar önceki ${tur === 'hafta' ? 'haftanın' : 'ayın'} ilk ${gunler.length} gününe göredir.` }) : null),
 
     el('article', { class: 'card' },
